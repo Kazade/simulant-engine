@@ -6,6 +6,7 @@
 #include "ui_manager.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace smlt {
 namespace ui {
@@ -157,7 +158,7 @@ void Frame::finalize_build() {
         if(vertical_scrolling_enabled()) {
             /* Left-align to the top of the viewport when we may scroll
              * vertically, so the scroll range matches the content size. */
-            Px top = content_top - scroll_y_;
+            Px top = content_top + scroll_y_;
             for(auto& child: packed_children()) {
                 child->set_anchor_point(0.0f, 1.0f);
                 child->transform->set_translation_2d(
@@ -175,7 +176,7 @@ void Frame::finalize_build() {
             }
         }
     } else {
-        Px y = content_top - scroll_y_;
+        Px y = content_top + scroll_y_;
 
         if(horizontal_scrolling_enabled()) {
             /* Top-align to the left of the viewport when we may scroll
@@ -385,6 +386,48 @@ bool Frame::horizontal_scrolling_enabled() const {
 void Frame::set_scroll_offset(Px x, Px y) {
     set_scroll_x(x);
     set_scroll_y(y);
+}
+
+void Frame::ensure_child_visible(Widget* child) {
+    if(!child) {
+        return;
+    }
+
+    auto anchor = child->anchor_point();
+    auto pos = child->transform->translation_2d();
+
+    float width = float(child->outer_width().value);
+    float height = float(child->outer_height().value);
+
+    float left = pos.x - (anchor.x * width);
+    float right = left + width;
+    float top = pos.y + ((1.0f - anchor.y) * height);
+    float bottom = top - height;
+
+    auto clip_min = clip_area_.min();
+    auto clip_max = clip_area_.max();
+
+    if(vertical_scrolling_enabled()) {
+        if(top > clip_max.y) {
+            /* Child is above the viewport - scroll up. */
+            set_scroll_y(scroll_y_ -
+                         Px((int)std::ceil(top - clip_max.y)));
+        } else if(bottom < clip_min.y) {
+            /* Child is below the viewport - scroll down. */
+            set_scroll_y(scroll_y_ +
+                         Px((int)std::ceil(clip_min.y - bottom)));
+        }
+    }
+
+    if(horizontal_scrolling_enabled()) {
+        if(left < clip_min.x) {
+            set_scroll_x(scroll_x_ -
+                         Px((int)std::ceil(clip_min.x - left)));
+        } else if(right > clip_max.x) {
+            set_scroll_x(scroll_x_ +
+                         Px((int)std::ceil(right - clip_max.x)));
+        }
+    }
 }
 
 void Frame::set_scroll_x(Px x) {

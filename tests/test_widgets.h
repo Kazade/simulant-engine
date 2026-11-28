@@ -673,6 +673,43 @@ public:
         assert_equal(sm->vertex_range_count(), 1u);
     }
 
+    void test_ensure_child_visible() {
+        auto frame = scene->create_child<ui::Frame>("");
+        frame->set_scrolling_enabled(ui::SCROLL_DIRECTION_VERTICAL);
+        frame->resize(smlt::ui::Px(-1), smlt::ui::Px(100));
+
+        auto first = scene->create_child<ui::Frame>("");
+        first->resize(smlt::ui::Px(80), smlt::ui::Px(80));
+        frame->pack_child(first);
+
+        auto middle = scene->create_child<ui::Frame>("");
+        middle->resize(smlt::ui::Px(80), smlt::ui::Px(80));
+        frame->pack_child(middle);
+
+        auto last = scene->create_child<ui::Frame>("");
+        last->resize(smlt::ui::Px(80), smlt::ui::Px(80));
+        frame->pack_child(last);
+
+        auto is_fully_visible = [&](ui::Frame* child) {
+            auto anchor = child->anchor_point();
+            auto pos = child->transform->translation_2d();
+            auto h = float(child->outer_height().value);
+            float top = pos.y + (1.0f - anchor.y) * h;
+            float bottom = top - h;
+            auto clip = frame->clip_area();
+            return top <= clip.max().y + 0.01f &&
+                   bottom >= clip.min().y - 0.01f;
+        };
+
+        frame->ensure_child_visible(last);
+        assert_true(is_fully_visible(last));
+        assert_true(frame->scroll_y().value > 0);
+
+        frame->ensure_child_visible(first);
+        assert_true(is_fully_visible(first));
+        assert_equal(frame->scroll_y().value, 0);
+    }
+
     void test_partially_visible_child_mesh_is_clipped() {
         auto frame = scene->create_child<ui::Frame>("");
         frame->set_scrolling_enabled(ui::SCROLL_DIRECTION_VERTICAL);
@@ -818,9 +855,11 @@ public:
 
         // Content moved up by the scroll amount and the clip followed it.
         assert_close(rows[0]->transform->translation_2d().y,
-                     row0_y - 60.0f, 0.01f);
-        assert_true(rows[0]->is_visible());
-        assert_false(rows[1]->is_visible());
+                     row0_y + 60.0f, 0.01f);
+        assert_false(rows[0]->is_visible());
+        assert_true(rows[1]->is_visible());
+        assert_true(rows[2]->is_visible());
+        assert_true(rows[3]->is_visible());
         assert_false(rows[4]->is_visible());
 
         // Offsets are clamped to the scrollable range.

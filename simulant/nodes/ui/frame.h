@@ -104,6 +104,10 @@ public:
     void set_scroll_x(Px x);
     void set_scroll_y(Px y);
 
+    /** Scrolls the frame just enough to make the given packed child fully
+     *  visible within the content viewport. */
+    void ensure_child_visible(Widget* child);
+
     Px scroll_x() const {
         return scroll_x_;
     }
