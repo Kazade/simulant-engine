@@ -38,6 +38,12 @@ public:
     }
 
     void test_performance() {
+#ifdef __DREAMCAST__
+        /* Timing-based comparisons are meaningless on the Dreamcast and
+         * can fail depending on emulator speed/cache state. */
+        return;
+#endif
+
         ContiguousMultiMap<int, int> CMMap;
         std::multimap<int, int> MMap;
 
@@ -71,6 +77,12 @@ public:
     }
 
     void test_insertion_performance() {
+#ifdef __DREAMCAST__
+        /* Timing-based comparisons are meaningless on the Dreamcast and
+         * can fail depending on emulator speed/cache state. */
+        return;
+#endif
+
         ContiguousMultiMap<int, int> CMMap;
         std::multimap<int, int> MMap;
 
