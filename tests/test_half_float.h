@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstring>
+
 #include "simulant/simulant.h"
 #include "simulant/utils/half.hpp"
 
@@ -52,7 +54,14 @@ public:
         auto pi = half(3.140625f);
         assert_equal(*pi.data(), uint16_t(0x4248));
 
-        auto infinity = std::numeric_limits<float>::infinity();
+        /* Build infinity from its bit pattern rather than
+         * std::numeric_limits<float>::infinity(): with -ffast-math (used by
+         * some platform builds) the compiler is allowed to assume infinities
+         * can't occur, which made this test fail on iOS. */
+        const uint32_t infinity_bits = 0x7F800000;
+        float infinity;
+        std::memcpy(&infinity, &infinity_bits, sizeof(infinity));
+
         auto half_infinity = half(infinity);
         assert_equal(*half_infinity.data(), uint16_t(0x7C00));
     }

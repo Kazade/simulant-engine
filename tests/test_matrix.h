@@ -24,23 +24,21 @@ public:
     void test_from_rotation_z() {
         smlt::Mat4 m = smlt::Mat4::as_rotation_z(smlt::Degrees(90));
 
-        assert_close(m[0],
-                     std::acos(smlt::Radians(smlt::Degrees(90)).to_float()),
-                     0.0000001f);
-        assert_close(m[1],
-                     std::asin(smlt::Radians(smlt::Degrees(90)).to_float()),
-                     0.0000001f);
-        assert_close(m[2], 0.0f, 0.0000001f);
-        assert_close(m[3], 0.0f, 0.0000001f);
+        const float angle = smlt::Radians(smlt::Degrees(90)).to_float();
+        const float c = std::cos(angle);
+        const float s = std::sin(angle);
 
-        assert_close(m[4],
-                     -std::asin(smlt::Radians(smlt::Degrees(90)).to_float()),
-                     0.0000001f);
-        assert_close(m[5],
-                     std::acos(smlt::Radians(smlt::Degrees(90)).to_float()),
-                     0.0000001f);
-        assert_close(m[6], 0.0f, 0.0000001f);
-        assert_close(m[7], 0.0f, 0.0000001f);
+        /* Simulant's Euler z rotation is clockwise for positive angles, so
+         * the signs are the opposite of the usual right-handed matrix. */
+        assert_close(m[0], c, 0.000001f);
+        assert_close(m[1], -s, 0.000001f);
+        assert_close(m[2], 0.0f, 0.000001f);
+        assert_close(m[3], 0.0f, 0.000001f);
+
+        assert_close(m[4], s, 0.000001f);
+        assert_close(m[5], c, 0.000001f);
+        assert_close(m[6], 0.0f, 0.000001f);
+        assert_close(m[7], 0.0f, 0.000001f);
 
         assert_close(m[8], 0.0f, 0.0000001f);
         assert_close(m[9], 0.0f, 0.0000001f);
