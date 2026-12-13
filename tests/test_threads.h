@@ -34,21 +34,20 @@ public:
 
         auto promise = async(func_argless);
 
-        thread::sleep(100);
-
-        assert_true(promise.is_ready());
+        assert_true(promise.wait_for(std::chrono::seconds(10)) ==
+                    FutureStatus::ready);
         assert_equal(1, promise.get());
 
         promise = async(func, 1);
 
-        thread::sleep(100);
-
-        assert_true(promise.is_ready());
+        assert_true(promise.wait_for(std::chrono::seconds(10)) ==
+                    FutureStatus::ready);
         assert_equal(2, promise.get());
 
         promise = async(except);
-        thread::sleep(100);
-        assert_true(promise.is_ready());
+
+        assert_true(promise.wait_for(std::chrono::seconds(10)) ==
+                    FutureStatus::ready);
         assert_true(promise.is_failed());
     }
 };
