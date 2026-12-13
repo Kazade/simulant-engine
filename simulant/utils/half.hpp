@@ -86,9 +86,25 @@ public:
 private:
     uint16_t data_;
 
+    /* Hide a bit pattern from the compiler's floating-point analysis.
+     *
+     * With -ffast-math (which enables -ffinite-math-only) Clang/GCC are
+     * allowed to assume that no NaN/Inf values exist. When converting a
+     * float to half, they can therefore treat the infinity branch below as
+     * dead code and fold infinities to NaNs. Laundering the extracted bits
+     * prevents that without adding any instructions. */
+    static inline uint32_t launder_u32(uint32_t value) {
+#if (defined(__clang__) || defined(__GNUC__)) && !defined(_MSC_VER)
+        __asm__ volatile("" : "+r"(value));
+#endif
+        return value;
+    }
+
     static uint16_t float_to_half(const float a) {
         uint32_t ia;
         std::memcpy(&ia, &a, sizeof(ia));
+        ia = launder_u32(ia);
+
         uint16_t ir;
 
         ir = (ia >> 16) & 0x8000;
@@ -140,6 +156,7 @@ private:
             }
         } else if(exponent == 31) {
             uint32_t tmp = (sign | 0x7F800000 | (mantissa << 13));
+            tmp = launder_u32(tmp);
             float result; std::memcpy(&result, &tmp, sizeof(result)); return result; // Inf or NaN
         }
 
@@ -147,6 +164,7 @@ private:
         mantissa = mantissa << 13;
 
         uint32_t f_bits = sign | (exponent << 23) | mantissa;
+        f_bits = launder_u32(f_bits);
         float result; std::memcpy(&result, &f_bits, sizeof(result)); return result;
     }
 };

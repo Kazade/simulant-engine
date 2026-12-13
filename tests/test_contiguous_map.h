@@ -77,9 +77,9 @@ public:
     }
 
     void test_insertion_performance() {
-#ifdef __DREAMCAST__
-        /* Timing-based comparisons are meaningless on the Dreamcast and
-         * can fail depending on emulator speed/cache state. */
+#if defined(__DREAMCAST__) || defined(__IOS__)
+        /* Timing-based comparisons are unreliable on Dreamcast and under
+         * the iOS simulator, where scheduling/cache state dominates. */
         return;
 #endif
 
