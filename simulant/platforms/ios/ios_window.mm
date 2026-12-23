@@ -832,7 +832,15 @@ void IOSWindow::stop_haptics() {
     @autoreleasepool {
         id<CHHapticPatternPlayer> player = (__bridge_transfer id<CHHapticPatternPlayer>) haptic_player_;
         haptic_player_ = nullptr;
-        [player stopAtTime:CHHapticTimeImmediate error:nil];
+        @try {
+            [player stopAtTime:CHHapticTimeImmediate error:nil];
+        } @catch(NSException* exception) {
+            // CoreHaptics throws (rather than returning an error) if the
+            // engine has stopped - it auto-shuts down when idle, and the
+            // system stops it when the app's backgrounded. There's nothing
+            // left to stop then, so just let it go.
+            S_WARN("Couldn't stop haptics: {0}", exception.reason.UTF8String);
+        }
     }
 }
 
